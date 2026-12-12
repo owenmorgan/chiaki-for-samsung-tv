@@ -3197,13 +3197,20 @@ function createPinPad() {
 
 function onLoginPinRequest(ev) {
   var dlg = document.getElementById('login-pin-dialog');
+  var wasOpen = !dlg.classList.contains('hidden');
   dlg.classList.remove('hidden');
   dlg.querySelector('h3').textContent = 'PIN de acceso de la consola';
   var input = document.getElementById('login-pin');
-  input.value = '';
-  input.focus();
+  // The console can ask again while the dialog is still open: keep what was typed
+  // (and the focus) unless the PIN was wrong.
+  var again = wasOpen && !ev.incorrect;
+  if (!again) {
+    input.value = '';
+    input.focus();
+  }
   if (ev.incorrect)
     dlg.querySelector('h3').textContent = 'PIN incorrecto: prueba otra vez';
+  try { window.__ctDiagnostics.push('[pin] request incorrect=' + !!ev.incorrect + ' again=' + again); } catch (e) {}
 }
 
 // ---------------------------------------------------------------------------
@@ -4093,7 +4100,7 @@ document.getElementById('pin-pad').addEventListener('click', function(e) {
 });
 document.getElementById('btn-login-pin').addEventListener('click', function() {
   var input = document.getElementById('login-pin');
-  var pin = input.value.trim();
+  var pin = input.value.replace(/\D/g, '');   // a phone keyboard may add spaces or other characters
   if (/^\d{4}$/.test(pin)) {
     C.setLoginPin(pin);
     document.getElementById('login-pin-dialog').classList.add('hidden');
